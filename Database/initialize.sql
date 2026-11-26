@@ -100,7 +100,7 @@ SHOW TABLES; -- Shows that tables exist
 
 
 /*
--- Test stuff; delete later
+-- Test cases
 INSERT INTO user(email_address, credential, settings_json)
 VALUES ('bob@hotmail.com', 'bobizcool', '{}');
 
