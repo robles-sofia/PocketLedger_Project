@@ -18,7 +18,7 @@ CREATE TABLE user(
     */
 	user_id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
 	email_address VARCHAR(255) NOT NULL UNIQUE,
-    credential VARCHAR(255) NOT NULL,
+    credential VARCHAR(255) NOT NULL, -- Encrypted password
     settings_json BLOB NOT NULL -- Supports up to 65 KB; can be expanded if needed
 );
   
@@ -36,24 +36,34 @@ CREATE TABLE account (
 );
 
 CREATE TABLE category (
+	/*
+	Pairs a human readable label with an integer ID for use in transactions and budget_entries
+	Allows flexibility vis-a-vis category quantity, which allows for custom categories to be added.
+    Associated with user_ids to allow categories to only be visible to the relevant user
+	*/
 	category_label VARCHAR(255) NOT NULL,
     category_id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL, -- Default categories are associated with User 1, whose categories are visible to everyone.
     CONSTRAINT FK_category_user_id
     FOREIGN KEY (user_id) REFERENCES user(user_id)
 );
 
+-- Creating User 1, who defines default categories
 INSERT INTO user(user_id, email_address, credential, settings_json) VALUES (1, 'Default', 'default', '{}');
 
+-- Default categories
 INSERT INTO category(category_label, user_id)
 VALUES ('Rent', 1), ('Utilities', 1), ('Bills', 1), ('Groceries', 1), ('Dining', 1), ('Entertainment', 1), ('Transportation', 1), 
 		('Health and Wellness', 1), ('Shopping', 1), ('Education', 1), ('Income', 1), ('Other', 1);
 
 CREATE TABLE transaction(
+	/*
+	Represents the exchange of currency between an account and an outside source/sink.
+	*/
 	account_id BIGINT UNSIGNED NOT NULL,
     transaction_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     delta DECIMAL(22, 10) NOT NULL, -- This pessimistically assumes up to a trillion USD with extra precision for currency conversion.
-    transaction_label VARCHAR(255) DEFAULT 'unlabeled transaction',
+    transaction_label VARCHAR(255) NOT NULL,
     transaction_description VARCHAR(4095) DEFAULT '',
     category INT UNSIGNED NOT NULL,
     transaction_date DATE NOT NULL,
@@ -64,7 +74,10 @@ CREATE TABLE transaction(
 );
 
 CREATE TABLE budget(
--- Connects users with budget_entry
+	/*
+    Connects users with budget_entry
+    Defines a budget ID to associate categories on a monthly basis
+    */
 	month DATE,
     user_id INT UNSIGNED NOT NULL,
     budget_id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
@@ -75,7 +88,10 @@ CREATE TABLE budget(
 );
 
 CREATE TABLE budget_entry(
--- Defines the components of a budget
+	/*
+    Defines the components of a budget by associating a budget with up to one quantity per category
+    Ex: budget defines "November 2024", budget_entry defines "Rent - $2500"
+    */
 	budget_entry_id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
 	budget_id BIGINT UNSIGNED NOT NULL,
     category INT UNSIGNED NOT NULL,
@@ -90,6 +106,9 @@ CREATE TABLE budget_entry(
 );
 
 CREATE table failed_attempt(
+	/*
+	Used to track failed login attempts. Tracks which users, at what time.
+	*/
 	username_entry VARCHAR(255),
     logtime DATETIME,
     event_id BIGINT AUTO_INCREMENT PRIMARY KEY
