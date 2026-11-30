@@ -147,7 +147,11 @@ Known Limitations
 Team Members
 
 Sofia Robles
+
 Rylee Sisson
+
 Michal Smith
+
 Nathan Livesay
+
 Yu Zhang
